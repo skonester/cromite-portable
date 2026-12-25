@@ -41,7 +41,7 @@ namespace CromitePortable
             if (!File.Exists(appPath))
             {
                 MessageBox.Show(
-                    "Cromite binary not found!\n\nExpected path: " + appPath + "\n\nPlease run 'Update-Cromite.ps1' to download the browser.",
+                    "Cromite binary not found!\n\nExpected path: " + appPath + "\n\nPlease run 'Cromite-Updater.exe' first to download the browser.",
                     AppName + " Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

@@ -11,7 +11,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::error::Result;
-use crate::github::VersionInfo;
+use crate::github::{version_key, VersionInfo};
 
 pub const VERSION_MARKER: &str = ".cromite-version";
 
@@ -102,12 +102,17 @@ fn detect_chromium_version(install_dir: &Path) -> Option<String> {
         .map(|(_, stem)| stem)
 }
 
-/// Whether `latest` should replace what is installed.
+/// Whether `latest` should replace what is installed. Never downgrades: when
+/// the source of the installed build is unreachable, `latest` may be an older
+/// build from another source.
 #[must_use]
 pub fn needs_update(installed: &Installed, latest: &VersionInfo) -> bool {
     match installed {
-        Installed::Marked(v) => v.tag != latest.tag,
-        Installed::Detected(v) => *v != latest.chromium_version,
+        Installed::Marked(v) => {
+            v.tag != latest.tag
+                && version_key(&latest.chromium_version) >= version_key(&v.chromium_version)
+        }
+        Installed::Detected(v) => version_key(&latest.chromium_version) > version_key(v),
         Installed::Unknown | Installed::Missing => true,
     }
 }
@@ -118,6 +123,7 @@ mod tests {
 
     fn latest() -> VersionInfo {
         VersionInfo {
+            repo: "uazo/cromite".to_owned(),
             tag: "153.0.8010.37-abc".to_owned(),
             chromium_version: "153.0.8010.37".to_owned(),
             download_url: String::new(),
@@ -194,5 +200,17 @@ mod tests {
             needs_update(&Installed::Marked(rebuilt), &l),
             "same Chromium, new Cromite commit"
         );
+        let newer = InstalledVersion {
+            tag: "159.0.8154.115-def".to_owned(),
+            chromium_version: "159.0.8154.115".to_owned(),
+        };
+        assert!(
+            !needs_update(&Installed::Marked(newer), &l),
+            "never downgrade"
+        );
+        assert!(!needs_update(
+            &Installed::Detected("159.0.8154.115".to_owned()),
+            &l
+        ));
     }
 }

@@ -1,77 +1,136 @@
-# Cromite Portable (Evolution Engine)
-
 <div align="center">
-  <img src="Logo.png" width="128" alt="Cromite Logo" />
-  <br>
 
-  [![Latest Release](https://img.shields.io/github/v/release/uazo/cromite?label=Cromite%20Version&color=008080&logo=chromium)](https://github.com/uazo/cromite/releases)
-  [![Downloads](https://img.shields.io/github/downloads/uazo/cromite/total?label=Downloads&color=008080&logo=github)](https://github.com/uazo/cromite/releases)
-  [![License](https://img.shields.io/github/license/uazo/cromite?color=008080)](https://github.com/uazo/cromite/blob/master/LICENSE)
-  [![Platform](https://img.shields.io/badge/Platform-Windows-blue?logo=windows)](https://github.com/skonester/cromite)
-  [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue?logo=powershell)](https://github.com/skonester/cromite)
-  [![C#](https://img.shields.io/badge/C%23-9.0-blue?logo=c-sharp)](https://github.com/skonester/cromite)
-  [![Last Commit](https://img.shields.io/github/last-commit/uazo/cromite?color=008080)](https://github.com/uazo/cromite/commits/master)
+<a href="https://github.com/uazo/cromite"><img src="docs/images/cromite.png" width="120" alt="Cromite logo (green)" title="Cromite" /></a>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://github.com/askanen/kromite"><img src="docs/images/kromite.png" width="120" alt="Kromite logo (yellow)" title="Kromite" /></a>
 
-  <br>
-  <a href="https://github.com/uazo/cromite/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD-CROMITE-orange?style=for-the-badge&logo=google-chrome&logoColor=white" alt="Download Cromite" />
-  </a>
+# Cromite Portable
+
+**Cromite or Kromite on Windows, in one folder you can move anywhere.**
+
+[![Cromite Portable release](https://img.shields.io/github/v/release/skonester/cromite-portable?label=Cromite%20Portable&color=4285f4)](https://github.com/skonester/cromite-portable/releases/latest)
+[![Cromite release](https://img.shields.io/github/v/release/uazo/cromite?label=Cromite&color=2a915d)](https://github.com/uazo/cromite/releases/latest)
+[![Kromite release](https://img.shields.io/github/v/release/askanen/kromite?label=Kromite&color=e6b012)](https://github.com/askanen/kromite/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+
+[**Download**](https://github.com/skonester/cromite-portable/releases/latest) · [Install](#install) · [Which browser?](#cromite-or-kromite) · [Updating](#updating) · [Build](#building-from-source)
+
 </div>
 
-Cromite is a [Chromium](https://www.chromium.org/Home) fork based on [Bromite](https://github.com/bromite/bromite) with built-in support for ad blocking and an eye for privacy. This repository provides a **truly portable** Windows environment for Cromite, ensuring all data and configurations stay within the local folder.
+[Cromite](https://github.com/uazo/cromite) is a Chromium browser with ad blocking and privacy protections built in. [Kromite](https://github.com/askanen/kromite) is an independent fork of Cromite that follows newer Chromium versions. Cromite Portable downloads whichever has the newest build, checks it, and runs it with your profile stored in the same folder.
 
----
+## Install
 
-## Project Structure & File Guide
+You need 64-bit Windows 10 or 11.
 
-Below is a breakdown of the core files and their purpose in this environment.
+1. Download `Cromite-Portable.zip` from the [latest release](https://github.com/skonester/cromite-portable/releases/latest).
+2. Extract the whole folder somewhere you can write to, not `Program Files`.
+3. Run `Cromite-Updater.exe` first and click **Update**. The browser is not included in the zip, so the updater downloads the newest build and starts it.
 
-### Launchers & Executables
-| File | Description |
+From then on, start the browser with `Cromite Portable.exe`.
+
+To update Cromite Portable itself, close the browser, extract the new zip, and copy its files into your existing folder, replacing the old ones. Your browser and profile are kept.
+
+The programs are not code-signed, so Windows SmartScreen may warn you the first time. You can compare your download with `SHA256SUMS.txt` on the release page.
+
+## Cromite or Kromite?
+
+The updater offers the build with the highest Chromium version. As of December 2026 that is Kromite. The updater window shows which project a build comes from before you install it.
+
+> [!WARNING]
+> **Kromite deletes your history, cache, saved passwords and form data when you close it, by default.** Cromite keeps them. Both use the same `data` folder here, so before you go from Cromite to Kromite, export your passwords and back up `data`. After switching, check Kromite's privacy settings before you close it for the first time.
+
+| Default behaviour | Cromite | Kromite |
+| :--- | :--- | :--- |
+| History, cache, passwords, form data | Kept | Deleted on close |
+| Unencrypted HTTP sites | Allowed | Blocked, including routers and printers |
+| Site permissions | Mostly ask first | Blocked until you allow them |
+| Search engine | Google | DuckDuckGo |
+| Time zone websites see | Yours | Random |
+
+These can be changed in the browser's settings. The comparison comes from [Kromite's README](https://github.com/askanen/kromite#kromite-and-cromite), which has the full list.
+
+**To stay on Cromite,** choose **Launch current** when the updater offers a Kromite build. The updater has no setting to follow only one project.
+
+## Updating
+
+Run `Cromite-Updater.exe` whenever you want to check for a new build. Nothing updates in the background.
+
+- **Checked:** each download must match the SHA-256 digest GitHub lists for it. Files replaced after a release was published are refused.
+- **Safe to interrupt:** the new build is unpacked separately and swapped in only once it is complete. If something fails, your current browser stays in place.
+- **No downgrades:** you are never offered an older Chromium version than the one installed.
+- **Works offline:** if neither project can be reached, the installed browser starts as usual.
+
+The digest shows that a download is the file the project published. It does not vouch for the project itself.
+
+<details>
+<summary>Command-line options</summary>
+
+```text
+Cromite-Updater.exe [--no-launch] [--yes] [--root <folder>] [browser arguments]
+```
+
+| Option | Effect |
 | :--- | :--- |
-| `Cromite Portable.exe` | **Native C# Launcher.** Located in the **root folder**, this high-performance entry point (6KB) directly executes Cromite from the `\app` directory with hardcoded privacy and portability flags. |
-| `Cromite.bat` | A fallback batch script that launches Cromite directly from the `\app` folder with a full suite of privacy flags. |
+| `--no-launch` | Update without starting the browser |
+| `--yes` | Install without asking, including a change from Cromite to Kromite |
+| `--root <folder>` | Use a Cromite Portable folder somewhere else |
 
-### Management & Setup
-| File | Description |
+Anything else, such as a web address, is passed to the browser.
+
+</details>
+
+## Your data
+
+| Folder | Contents |
 | :--- | :--- |
-| `Update-Cromite.ps1` | **The Master Control Script.** Handles browser updates, privacy flag injection, environment cleanup, and can **rebuild the native launcher** from source. |
-| `SetDefaultBrowser.bat` | Automates the process of registering this portable Cromite instance as your system's default browser. |
-| `LauncherSource.cs` | The C# source code for the native launcher, provided for transparency and automated builds. |
+| `app` | The browser. Replaced by each update. |
+| `data` | Your profile: bookmarks, extensions, settings. Updates leave this folder alone. |
 
-### Configuration & Metadata
-| File | Description |
+To back up or move your profile, close the browser and copy `data`. To uninstall, delete the whole folder.
+
+The launcher also turns on dark mode and turns off crash reporting, link pings, background networking and browser component updates. The exact flags are in [LauncherSource.cs](LauncherSource.cs).
+
+### Make it your default browser
+
+Run `SetDefaultBrowser.bat` as administrator. This is the one step that writes to the Windows registry, and deleting the folder does not remove those entries. Run it again if you move the folder.
+
+## What's in the folder
+
+| File | Purpose |
 | :--- | :--- |
-| `app.ico` | The official Cromite icon, extracted from the browser binary and applied to the native launcher. |
-| `portapp.json` | Metadata about the portable application, including versioning and publisher info. |
-| `Logo.png` | A high-resolution 3D logo used for documentation and branding. |
+| `Cromite Portable.exe` | Starts the browser |
+| `Cromite-Updater.exe` | Installs and updates the browser |
+| `SetDefaultBrowser.bat` | Registers the browser with Windows |
+| `Cromite.bat` | Starts the browser if the `.exe` launcher is blocked |
+| `Update-Cromite.ps1` | Older menu script, also used to rebuild the launcher |
 
----
+`Update-Cromite.ps1` only knows about Cromite. Its update option deletes `app` before unpacking, does not check the download, and can replace Kromite with an older Cromite build. Use `Cromite-Updater.exe` instead.
 
-## Key Features of this Environment
-- **Zero System Footprint**: All user profiles, cache, and settings are strictly stored in a local `\data` directory.
-- **Native C# Launcher**: Replaces heavy third-party launchers with a purpose-built, 6KB native binary for maximum speed and security.
-- **Automated Branding**: `Update-Cromite.ps1` automatically extracts the official browser icon and applies it to your launcher.
-- **Privacy Hardened**: Pre-configured with the "Evolution Engine" suite of 20+ privacy flags (no telemetry, no pings, no background networking).
-- **Auto-Updating**: Integrated PowerShell management to keep your browser and launcher current with the latest `uazo/cromite` releases.
-- **Dark Mode by Default**: Forced dark mode and WebUI dark mode enabled out of the box.
+## Building from source
 
-## Getting Started
+You need Windows, [Rust](https://rustup.rs) and [PowerShell 7](https://github.com/PowerShell/PowerShell). The launcher is compiled with the .NET Framework compiler included in Windows.
 
-### Quick start (recommended)
-1. Download **`Cromite-Portable.zip`** from the [latest release](https://github.com/skonester/cromite-portable/releases/latest) and extract the whole folder.
-2. Run `Cromite-Updater.exe`. It downloads Cromite into `\app` and starts the browser.
-3. After that, launch with `Cromite Portable.exe`, and run the updater again whenever you want to check for a newer build.
+```powershell
+git clone https://github.com/skonester/cromite-portable.git
+cd cromite-portable/updater
+cargo test --locked
+cargo build --release --locked
+cd ..
+pwsh .github/scripts/package.ps1 -UpdaterExe updater/target/release/Cromite-Updater.exe
+```
 
-`Cromite-Updater.exe` on its own only updates an existing folder, so it has to sit next to `Cromite Portable.exe`.
+The finished zip is written to `dist`. The updater's source is in [updater/src](updater/src), and the projects it checks are listed in `SOURCES` in [github.rs](updater/src/github.rs).
 
-### Manual setup
-1. **Initialize**: Run `Update-Cromite.ps1` and select `[1] Check for Updates` to download the browser.
-2. **Setup**: Select `[3] Setup Portable Environment` to clean legacy files and prepare the structure.
-3. **Build**: Select `[4] Rebuild Native Launcher` to compile your custom branded `.exe`.
-4. **Launch**: Use `Cromite Portable.exe` to start browsing.
+## Reporting problems
 
----
-*Note: This project is a curated portable distribution and is not officially affiliated with the core Cromite/uazo team.*
+- **Launcher, updater or packaging:** [open an issue here](https://github.com/skonester/cromite-portable/issues).
+- **The browser itself:** report it to [Cromite](https://github.com/uazo/cromite/issues) or [Kromite](https://github.com/askanen/kromite/issues), depending on which one you have installed.
 
+## Credits and license
 
+- [Cromite](https://github.com/uazo/cromite) by uazo, based on [Bromite](https://github.com/bromite/bromite) by csagan5
+- [Kromite](https://github.com/askanen/kromite) by askanen, whose logo recolours an original icon by [austinhuang0131](https://github.com/austinhuang0131)
+- [Nomad Launcher](https://github.com/cyph3rpuNk-dev/Nomad-Launcher), the basis for the updater ([third-party notices](updater/THIRD_PARTY_NOTICES.md))
+
+Cromite Portable is released under the [GNU GPL v3](LICENSE). It is an unofficial project, not affiliated with Cromite or Kromite.

@@ -75,7 +75,10 @@ fn run_once(
     );
 
     let client = download::client()?;
-    let latest = match github::fetch_latest(&client, github::LATEST_RELEASE_URL) {
+    let github::Latest {
+        info: latest,
+        failed,
+    } = match github::fetch_newest(&client) {
         Ok(latest) => latest,
         Err(Error::Offline(_)) if *installed != Installed::Missing => {
             return finish(
@@ -87,10 +90,15 @@ fn run_once(
         }
         Err(e) => return Err(e),
     };
-    set_build_date(state, ctx, &latest);
+    set_release(state, ctx, &latest);
 
     if !version::needs_update(installed, &latest) {
-        return finish(cfg, state, ctx, "Cromite is up to date");
+        let outcome = if failed.is_empty() {
+            "Cromite is up to date".to_owned()
+        } else {
+            format!("No update found (could not check {})", failed.join(", "))
+        };
+        return finish(cfg, state, ctx, &outcome);
     }
 
     let has_install = *installed != Installed::Missing;
@@ -105,8 +113,9 @@ fn run_once(
         StatusLines::with_detail(
             "Update available",
             format!(
-                "{:.0} MB download from github.com/uazo/cromite",
-                mb(latest.size)
+                "{:.0} MB download from github.com/{}",
+                mb(latest.size),
+                latest.repo
             ),
         ),
         ProgressState::Hidden,
@@ -307,9 +316,18 @@ fn set_installed_version(state: &StateHandle, ctx: &egui::Context, installed: &I
     });
 }
 
-fn set_build_date(state: &StateHandle, ctx: &egui::Context, latest: &VersionInfo) {
-    let date = latest.published.clone();
-    with_state(state, ctx, |s| s.view.build_date = date);
+/// Shows the release date and points the footer link at the build's source.
+fn set_release(state: &StateHandle, ctx: &egui::Context, latest: &VersionInfo) {
+    let date = latest
+        .published
+        .as_deref()
+        .and_then(|t| t.get(..10))
+        .map(str::to_owned);
+    let url = github::releases_url(&latest.repo);
+    with_state(state, ctx, |s| {
+        s.view.build_date = date;
+        s.view.upstream_url = url;
+    });
 }
 
 fn set_phase(state: &StateHandle, ctx: &egui::Context, phase: WindowPhase) {

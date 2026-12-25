@@ -12,9 +12,18 @@ use serde::Deserialize;
 
 use crate::error::{Error, Result};
 
-pub const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/uazo/cromite/releases/latest";
+/// GitHub repositories checked for Windows builds. Each must publish releases
+/// in Cromite's format: a `v<chromium version>-<commit>` tag and a
+/// `chrome-win.zip` asset. The newest build across all of them is offered.
+pub const SOURCES: &[&str] = &["uazo/cromite", "askanen/kromite"];
 
-/// The Windows x64 build asset name used by every Cromite release.
+/// The human-readable releases page of `repo`.
+#[must_use]
+pub fn releases_url(repo: &str) -> String {
+    format!("https://github.com/{repo}/releases")
+}
+
+/// The Windows x64 build asset name used by every source.
 const WINDOWS_ASSET: &str = "chrome-win.zip";
 
 #[derive(Debug, Deserialize)]
@@ -41,6 +50,8 @@ pub struct ReleaseAsset {
 /// Everything needed to download and verify one release.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VersionInfo {
+    /// The [`SOURCES`] entry this build comes from, e.g. `uazo/cromite`.
+    pub repo: String,
     /// Full release tag without the leading `v`, e.g.
     /// `153.0.8010.37-11507ac1061b5ea227806f5e84db5a57df6ccf6a`.
     pub tag: String,
@@ -49,7 +60,7 @@ pub struct VersionInfo {
     pub download_url: String,
     pub sha256: String,
     pub size: u64,
-    /// Release date (`YYYY-MM-DD`), shown in the window.
+    /// Release timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
     pub published: Option<String>,
 }
 
@@ -66,10 +77,61 @@ pub fn map_network_err(e: reqwest::Error) -> Error {
     }
 }
 
-/// Fetches and parses the latest release from `url`.
-pub fn fetch_latest(client: &reqwest::blocking::Client, url: &str) -> Result<VersionInfo> {
+/// The newest build found, plus any sources that could not be used.
+#[derive(Debug)]
+pub struct Latest {
+    pub info: VersionInfo,
+    pub failed: Vec<&'static str>,
+}
+
+/// Checks every repository in [`SOURCES`] and returns the newest build.
+pub fn fetch_newest(client: &reqwest::blocking::Client) -> Result<Latest> {
+    select_newest(
+        SOURCES
+            .iter()
+            .map(|&repo| (repo, fetch_latest(client, repo)))
+            .collect(),
+    )
+}
+
+/// Picks the highest Chromium version, then the most recently published. One
+/// failing source does not block the others; if all fail, an error other than
+/// [`Error::Offline`] is preferred so a real problem is not reported as being
+/// offline.
+fn select_newest(results: Vec<(&'static str, Result<VersionInfo>)>) -> Result<Latest> {
+    let mut found = Vec::new();
+    let mut failed = Vec::new();
+    let mut error = None;
+    for (repo, result) in results {
+        match result {
+            Ok(info) => found.push(info),
+            Err(e) => {
+                failed.push(repo);
+                if error.is_none()
+                    || (matches!(error, Some(Error::Offline(_))) && !matches!(e, Error::Offline(_)))
+                {
+                    error = Some(e);
+                }
+            }
+        }
+    }
+    // GitHub timestamps are fixed-width UTC, so they order as strings.
+    match found.into_iter().max_by(|a, b| {
+        version_key(&a.chromium_version)
+            .cmp(&version_key(&b.chromium_version))
+            .then_with(|| a.published.cmp(&b.published))
+    }) {
+        Some(info) => Ok(Latest { info, failed }),
+        None => Err(error.unwrap_or_else(|| Error::Parse("no update sources".to_owned()))),
+    }
+}
+
+/// Fetches and parses the latest release of `repo`.
+fn fetch_latest(client: &reqwest::blocking::Client, repo: &str) -> Result<VersionInfo> {
     let body = client
-        .get(url)
+        .get(format!(
+            "https://api.github.com/repos/{repo}/releases/latest"
+        ))
         .header("Accept", "application/vnd.github+json")
         .send()
         .map_err(map_network_err)?
@@ -78,13 +140,13 @@ pub fn fetch_latest(client: &reqwest::blocking::Client, url: &str) -> Result<Ver
         .text()
         .map_err(map_network_err)?;
     let release: Release = serde_json::from_str(&body).map_err(|e| Error::Parse(e.to_string()))?;
-    parse_release(&release)
+    parse_release(repo, &release)
 }
 
 /// Builds a [`VersionInfo`] from a release, enforcing every gate that can be
 /// checked before downloading: asset present, digest present and well-formed,
 /// clean upload timeline, and a parseable Chromium version.
-pub fn parse_release(release: &Release) -> Result<VersionInfo> {
+pub fn parse_release(repo: &str, release: &Release) -> Result<VersionInfo> {
     if release.prerelease {
         return Err(Error::Compatibility(format!(
             "release {} is marked as a prerelease",
@@ -128,29 +190,29 @@ pub fn parse_release(release: &Release) -> Result<VersionInfo> {
     validate_chromium_version(&chromium_version)?;
 
     Ok(VersionInfo {
+        repo: repo.to_owned(),
         tag,
         chromium_version,
         download_url: asset.browser_download_url.clone(),
         sha256,
         size: asset.size,
-        published: release
-            .published_at
-            .as_deref()
-            .and_then(|t| t.get(..10))
-            .map(str::to_owned),
+        published: release.published_at.clone(),
     })
+}
+
+/// Numeric components of a dotted version, for ordering. `None` (which sorts
+/// lowest) when any component is not a number.
+#[must_use]
+pub fn version_key(version: &str) -> Option<Vec<u32>> {
+    version.split('.').map(|p| p.parse().ok()).collect()
 }
 
 /// Compatibility gate on the version string: four dot-separated integers with
 /// a non-zero major (Nomad's `validate_update` for Chromium).
 fn validate_chromium_version(version: &str) -> Result<()> {
-    let parts: Vec<u32> = version
-        .split('.')
-        .map(str::parse)
-        .collect::<std::result::Result<_, _>>()
-        .map_err(|_| {
-            Error::Compatibility(format!("could not parse Chromium version `{version}`"))
-        })?;
+    let parts = version_key(version).ok_or_else(|| {
+        Error::Compatibility(format!("could not parse Chromium version `{version}`"))
+    })?;
     if parts.len() != 4 || parts[0] == 0 {
         return Err(Error::Compatibility(format!(
             "unexpected Chromium version `{version}`"
@@ -244,7 +306,7 @@ mod tests {
     }
 
     fn parse(json: &str) -> Result<VersionInfo> {
-        parse_release(&serde_json::from_str(json).unwrap())
+        parse_release("uazo/cromite", &serde_json::from_str(json).unwrap())
     }
 
     #[test]
@@ -263,7 +325,72 @@ mod tests {
         assert_eq!(info.download_url, "https://x/chrome-win.zip");
         assert_eq!(info.sha256, DIGEST.trim_start_matches("sha256:"));
         assert_eq!(info.size, 204_392_488);
-        assert_eq!(info.published.as_deref(), Some("2026-09-15"));
+        assert_eq!(info.published.as_deref(), Some("2026-09-15T11:51:14Z"));
+        assert_eq!(info.repo, "uazo/cromite");
+    }
+
+    fn build(repo: &str, version: &str, published: &str) -> VersionInfo {
+        VersionInfo {
+            repo: repo.to_owned(),
+            tag: format!("{version}-abc"),
+            chromium_version: version.to_owned(),
+            download_url: String::new(),
+            sha256: String::new(),
+            size: 0,
+            published: Some(published.to_owned()),
+        }
+    }
+
+    #[test]
+    fn newest_chromium_version_wins_numerically() {
+        // 100 > 99 numerically, though not as strings; the date is irrelevant.
+        let latest = select_newest(vec![
+            (
+                "a",
+                Ok(build("a", "153.0.8010.100", "2026-09-01T00:00:00Z")),
+            ),
+            ("b", Ok(build("b", "153.0.8010.99", "2026-09-20T00:00:00Z"))),
+        ])
+        .unwrap();
+        assert_eq!(latest.info.repo, "a");
+        assert!(latest.failed.is_empty());
+    }
+
+    #[test]
+    fn equal_versions_prefer_the_most_recent_release() {
+        let latest = select_newest(vec![
+            ("a", Ok(build("a", "153.0.8010.37", "2026-09-20T00:00:00Z"))),
+            ("b", Ok(build("b", "153.0.8010.37", "2026-09-15T00:00:00Z"))),
+        ])
+        .unwrap();
+        assert_eq!(latest.info.repo, "a");
+    }
+
+    #[test]
+    fn one_failing_source_does_not_block_the_other() {
+        let latest = select_newest(vec![
+            ("a", Err(Error::Verification("bad".to_owned()))),
+            ("b", Ok(build("b", "153.0.8010.37", "2026-09-15T00:00:00Z"))),
+        ])
+        .unwrap();
+        assert_eq!(latest.info.repo, "b");
+        assert_eq!(latest.failed, ["a"]);
+    }
+
+    #[test]
+    fn offline_only_when_every_source_is_offline() {
+        let offline = || Err(Error::Offline("x".to_owned()));
+        assert!(matches!(
+            select_newest(vec![("a", offline()), ("b", offline())]),
+            Err(Error::Offline(_))
+        ));
+        assert!(matches!(
+            select_newest(vec![
+                ("a", offline()),
+                ("b", Err(Error::Verification("bad".to_owned())))
+            ]),
+            Err(Error::Verification(_))
+        ));
     }
 
     #[test]

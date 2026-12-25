@@ -51,24 +51,25 @@ Cromite Portable
 ================
 
 1. Extract this whole folder somewhere you can write to (not Program Files).
-2. Run Cromite-Updater.exe. On first run it downloads Cromite into .\app,
-   then starts the browser.
-3. After that, start Cromite with "Cromite Portable.exe", or run
+2. Run Cromite-Updater.exe first and click Update. The browser is not included
+   in this download: the updater fetches the newest Cromite or Kromite build
+   into .\app, then starts it.
+3. After that, start the browser with "Cromite Portable.exe". Run
    Cromite-Updater.exe again whenever you want to check for a newer build.
 
 Your profile is kept in .\data next to these files.
+
+Kromite deletes history, cache, saved passwords and form data when you close
+it, by default. Coming from Cromite? Export your passwords and back up .\data
+before you accept a Kromite build. The updater shows where each build is from.
 "@ | Set-Content -Encoding utf8 (Join-Path $Stage "START HERE.txt")
 
 # 4. Zip with the folder at the top level, so extracting gives one folder.
 $Zip = Join-Path $OutDir "Cromite-Portable.zip"
 Compress-Archive -Path $Stage -DestinationPath $Zip -CompressionLevel Optimal
-Copy-Item (Join-Path $Stage "Cromite-Updater.exe") $OutDir
 
-$Sums = foreach ($Asset in "Cromite-Portable.zip", "Cromite-Updater.exe") {
-    $Hash = (Get-FileHash (Join-Path $OutDir $Asset) -Algorithm SHA256).Hash.ToLower()
-    "$Hash  $Asset"
-}
-$Sums | Set-Content -Encoding ascii (Join-Path $OutDir "SHA256SUMS.txt")
+$Sum = "$((Get-FileHash $Zip -Algorithm SHA256).Hash.ToLower())  Cromite-Portable.zip"
+$Sum | Set-Content -Encoding ascii (Join-Path $OutDir "SHA256SUMS.txt")
 
 Get-ChildItem $Stage -Recurse -File | ForEach-Object { $_.FullName.Substring($Stage.Length + 1) }
-$Sums
+$Sum

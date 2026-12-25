@@ -46,7 +46,6 @@ jobs:
           name: Cromite-Portable-build${{ github.run_number }}
           path: |
             dist/Cromite-Portable.zip
-            dist/Cromite-Updater.exe
             dist/SHA256SUMS.txt
 
       - name: Publish release
@@ -58,16 +57,18 @@ jobs:
           VERSION=$(grep -m1 '^version' updater/Cargo.toml | cut -d'"' -f2)
           TAG="v$VERSION-build${{ github.run_number }}"
           cat > notes.md <<EOF
-          **Download \`Cromite-Portable.zip\`**, extract the whole folder, then run \`Cromite-Updater.exe\`.
-          On first run it downloads Cromite into \`app\\\` and starts the browser.
+          1. Download **\`Cromite-Portable.zip\`** and extract the whole folder.
+          2. **Run \`Cromite-Updater.exe\` first** and click **Update**. The browser is not included in the zip: the updater downloads the newest [Cromite](https://github.com/uazo/cromite) or [Kromite](https://github.com/askanen/kromite) build and starts it.
+          3. After that, start the browser with \`Cromite Portable.exe\`.
 
-          \`Cromite-Updater.exe\` on its own is only for updating an existing Cromite Portable folder:
-          put it next to \`Cromite Portable.exe\`.
+          **Already using Cromite Portable?** Close the browser, extract the zip, and copy its files into your existing folder, replacing the old ones. Your browser and profile are kept.
+
+          **Coming from Cromite?** By default, Kromite deletes history, cache, saved passwords and form data when you close it. Export your passwords and back up the \`data\` folder before you accept a Kromite build.
 
           Built from ${{ github.sha }}.
           EOF
           gh release create "$TAG" \
-            dist/Cromite-Portable.zip dist/Cromite-Updater.exe dist/SHA256SUMS.txt \
+            dist/Cromite-Portable.zip dist/SHA256SUMS.txt \
             --target "${{ github.sha }}" \
             --title "Cromite Portable (build ${{ github.run_number }})" \
             --notes-file notes.md

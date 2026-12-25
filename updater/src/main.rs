@@ -5,7 +5,7 @@
 //! Cromite Portable updater.
 //!
 //! Opens Nomad Launcher's status window (ported egui UI), checks
-//! `uazo/cromite` for a newer Windows build, offers it, installs it with
+//! `github::SOURCES` for a newer Windows build, offers it, installs it with
 //! Nomad's verified stage-and-swap transaction, then launches Cromite through
 //! `Cromite Portable.exe`.
 //!
@@ -103,7 +103,7 @@ fn main() -> ExitCode {
         engine_name: "Chromium".to_owned(),
         engine_version: None,
         build_date: None,
-        upstream_url: "https://github.com/uazo/cromite/releases".to_owned(),
+        upstream_url: github::releases_url(github::SOURCES[0]),
         status: ui::StatusLines::new("Starting\u{2026}"),
         progress: ui::ProgressState::Indeterminate,
         icon_bytes: Some(ICON),

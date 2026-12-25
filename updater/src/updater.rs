@@ -83,6 +83,7 @@ mod tests {
         std::fs::write(stage.join("chrome.exe"), b"new").unwrap(); // no chrome.dll etc.
 
         let latest = VersionInfo {
+            repo: "uazo/cromite".to_owned(),
             tag: "153.0.8010.37-abc".to_owned(),
             chromium_version: "153.0.8010.37".to_owned(),
             download_url: String::new(),
