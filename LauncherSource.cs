@@ -69,7 +69,7 @@ namespace CromitePortable
             // UI & Performance
             flags.Append("--enable-features=WebUIDarkMode ");
             flags.Append("--force-dark-mode ");
-            flags.Append("--disable-features=InterestCohort,Translate,WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion,CertificateTransparencyComponentUpdater ");
+            flags.Append("--disable-features=InterestCohort,Translate,CalculateNativeWinOcclusion,CertificateTransparencyComponentUpdater ");
 
             // Append any user-provided arguments
             if (args.Length > 0)

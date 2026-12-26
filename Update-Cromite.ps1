@@ -80,7 +80,7 @@ function Apply-Features {
         '--disable-breakpad',
         '--disable-component-update',
         '--disable-background-networking',
-        '--disable-features=InterestCohort,Translate,WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion,CertificateTransparencyComponentUpdater',
+        '--disable-features=InterestCohort,Translate,CalculateNativeWinOcclusion,CertificateTransparencyComponentUpdater',
         '--metrics-recording-only',
         '--no-pings',
         '--password-store=basic',
